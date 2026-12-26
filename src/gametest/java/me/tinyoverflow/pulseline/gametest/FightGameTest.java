@@ -221,6 +221,22 @@ public class FightGameTest implements FabricClientGameTest {
             pause(900);
             context.takeScreenshot("settings-" + i);
         }
+        // Nothing of the preview may be cut off, however big the bar is.
+        for (int[] values : new int[][] {{100, 4}, {110, 4}, {150, 4}, {200, 4}, {100, 12}, {100, 20}, {200, 20}, {50, 0}}) {
+            context.runOnClient(client -> {
+                Config.SIZE.set(values[0]);
+                Config.GAP.set(values[1]);
+            });
+            click(60, 59);
+            pause(900);
+            context.takeScreenshot("preview-" + values[0] + "-" + values[1]);
+            click(60, 150);
+        }
+        context.runOnClient(client -> {
+            Config.SIZE.set(100);
+            Config.GAP.set(4);
+        });
+        pause(900);
         // The style at the page of the bosses, and its list.
         click(290, 60);
         pause(500);

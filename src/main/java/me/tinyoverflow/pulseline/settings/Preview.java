@@ -21,10 +21,6 @@ import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 /** A mob on the note that is hit again and again, drawn exactly like in the world. */
 final class Preview extends BookWidget {
     private static final int HEIGHT = 92;
-    private static final int MOB_WIDTH = 110;
-    private static final int MOB_HEIGHT = 58;
-    /** Pixels per block, for the distance between mob and bar. */
-    private static final int BLOCK = 20;
 
     /** What the player should see most of. */
     enum Focus { FIGHT, DEATH }
@@ -50,7 +46,7 @@ final class Preview extends BookWidget {
         this.type = type;
         this.focus = focus;
         life = lifeOf(type);
-        mob = new EntityView(new Area(0, 0, MOB_WIDTH, MOB_HEIGHT), () -> BookEntity.of(type)).setPose(state -> {
+        mob = new EntityView(new Area(0, 0, Scene.MOB_WIDTH, Scene.MOB_HEIGHT), () -> BookEntity.of(type)).setPose(state -> {
             state.hasRedOverlay = hurt < .4 || bar.isDead();
             state.deathTime = bar.isDead() ? (float) Math.min(20, dead * 20) : 0;
         });
@@ -114,27 +110,29 @@ final class Preview extends BookWidget {
         step(Math.min((now - lastFrame) / 1e9, .1));
         lastFrame = now;
         Area area = getArea();
-        double center = area.x() + area.w() / 2.0;
-        int top = area.y() + area.h() - MOB_HEIGHT;
+        // Everything gets smaller if it does not fit, like from further away.
+        var scene = Scene.of(bar.look(), area.w(), area.h());
+        int width = (int) Math.round(Scene.MOB_WIDTH * scene.zoom());
+        int height = (int) Math.round(Scene.MOB_HEIGHT * scene.zoom());
+        int bottom = area.y() + area.h();
         if (dead < 1) {
-            mob.setArea(new Area((int) center - MOB_WIDTH / 2, top, MOB_WIDTH, MOB_HEIGHT));
+            mob.setArea(new Area((int) Math.round(area.x() + scene.mobX() - width / 2.0), bottom - height, width, height));
             mob.draw(pen, delta);
         }
         pen.clip(area, () -> {
             var canvas = new GuiCanvas(pen.getGraphics(), pen.getFont());
-            var painter = bar.look().style().painter;
-            // The size only shows how it compares, a big bar still has to fit.
-            double scale = Math.min(bar.look().size(), (double) area.w() / (2 * (painter.getHalfWidth() + 12)));
-            boolean beside = painter.isBeside();
-            double gap = bar.look().gap() * BLOCK;
-            double y = beside ? top + 14 : Math.max(top - 11 * scale - gap, area.y() + (painter.getTop() + 11) * scale);
-            canvas.push().translate(Math.round(beside ? center - 30 - gap : center), Math.round(y)).scale(scale, scale);
+            canvas.push().translate(half(area.x() + scene.barX()), half(area.y() + scene.barY())).scale(scene.barScale(), scene.barScale());
             bar.draw(canvas);
             canvas.pop();
-            canvas.push().translate(center, top + MOB_HEIGHT / 2.0);
+            canvas.push().translate(area.x() + scene.mobX(), bottom - height / 2.0).scale(scene.barScale(), scene.barScale());
             effects.draw(canvas);
             canvas.pop();
             canvas.flush();
         });
+    }
+
+    /** Finer than whole pixels, so that a small step of a slider moves the bar as well. */
+    private static double half(double value) {
+        return Math.round(value * 2) / 2.0;
     }
 }
