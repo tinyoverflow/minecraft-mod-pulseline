@@ -1,3 +1,5 @@
+<img src="gallery/icon.gif" alt="" width="128">
+
 # Pulseline
 
 **How much life does it have left?** Pulseline shows a health bar above every mob you attack, and the damage of every hit pops out as a number. The bar appears with your first hit and disappears when the fight is over.
