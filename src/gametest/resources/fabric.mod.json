@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "pulseline-gametest",
+  "version": "1.0.0",
+  "name": "Pulseline GameTest",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["me.tinyoverflow.pulseline.gametest.FightGameTest"]
+  },
+  "depends": { "pulseline": "*" }
+}
