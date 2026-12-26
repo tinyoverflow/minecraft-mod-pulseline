@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "pulseline",
+  "version": "${version}",
+  "name": "Pulseline",
+  "description": "Health bars above the mobs you attack, and damage numbers that pop out of them.",
+  "authors": ["tinyoverflow"],
+  "contact": {
+    "sources": "https://github.com/tinyoverflow/minecraft-mod-pulseline",
+    "issues": "https://github.com/tinyoverflow/minecraft-mod-pulseline/issues"
+  },
+  "license": "LGPL-3.0-only",
+  "icon": "assets/pulseline/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["me.tinyoverflow.pulseline.Pulseline"],
+    "bookbinder": ["me.tinyoverflow.pulseline.settings.PulselineSettings"]
+  },
+  "mixins": ["pulseline.mixins.json"],
+  "accessWidener": "pulseline.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "bookbinder": ">=${bookbinder}"
+  }
+}
