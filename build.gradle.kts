@@ -1,5 +1,6 @@
 plugins {
     id("net.fabricmc.fabric-loom") version "1.20.2"
+    id("com.modrinth.minotaur") version "2.10.0"
 }
 
 loom {
@@ -120,3 +121,30 @@ tasks.register("changelog") {
         println(text.get())
     }
 }
+
+modrinth {
+    // The plugin wants both even when only trying.
+    val dryRunValue = providers.gradleProperty("modrinthDebug").map { "dry-run" }
+    token = providers.environmentVariable("MODRINTH_TOKEN").orElse(dryRunValue)
+    projectId = providers.environmentVariable("MODRINTH_PROJECT_ID").orElse(dryRunValue)
+    versionNumber = project.version.toString()
+    versionName = "Pulseline ${project.version}"
+    // 0.x and versions like 1.0.0-RC or 1.0.0-rc.2 are betas.
+    versionType = version.toString().let {
+        if (it.startsWith("0.") || Regex("""-rc[.\d]*$""", RegexOption.IGNORE_CASE).containsMatchIn(it)) "beta" else "release"
+    }
+    changelog = provider { changelog() }
+    uploadFile.set(tasks.jar)
+    gameVersions.add(prop("minecraft_version"))
+    loaders.add("fabric")
+    environment = "client_only"
+    // What comes after the mark is only for developers.
+    syncBodyFrom = provider { file("README.md").readText().substringBefore("<!-- modrinth:end -->").trim() }
+    // Try it without uploading: ./gradlew modrinth -PmodrinthDebug
+    debugMode = providers.gradleProperty("modrinthDebug").isPresent
+    dependencies {
+        required.project("fabric-api")
+    }
+}
+
+apply(from = "gradle/modrinth-page.gradle")

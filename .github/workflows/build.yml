@@ -1,4 +1,5 @@
 # To release, push a tag such as v0.2.0 or v1.0.0-RC. Version and changelog come from the tag and the commits.
+# Needs the variable MODRINTH_PROJECT_ID and the secret MODRINTH_TOKEN with "Create versions" and "Write projects".
 name: Build
 
 on:
@@ -75,3 +76,9 @@ jobs:
           gh release upload "$GITHUB_REF_NAME" build/libs/*.jar --clobber
         env:
           GH_TOKEN: ${{ github.token }}
+
+      - name: Publish to Modrinth
+        run: ./gradlew modrinth modrinthSyncBody modrinthSyncPage --no-configuration-cache
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
