@@ -14,7 +14,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
-/** Takes the pictures for the page of the mod. Only runs if GALLERY is set. */
+/** Takes the pictures for the page of the mod. Only runs if GALLERY is set, and stops after the title if it is "title". */
 public class GalleryGameTest implements FabricClientGameTest {
     /** Height of the grass of the flat world. */
     private static final int FLOOR = -60;
@@ -40,6 +40,7 @@ public class GalleryGameTest implements FabricClientGameTest {
             run("gamemode spectator @a");
             Shaders.use(context);
             title();
+            if (System.getenv("GALLERY").equals("title")) return;
             fight();
             styles();
             deaths();
