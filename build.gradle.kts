@@ -79,3 +79,44 @@ tasks.processResources {
 tasks.jar { from("COPYING", "COPYING.LESSER") }
 
 tasks.test { useJUnitPlatform() }
+
+/** Changes since the last tag, from the commits. A full version counts from the last full version, not from its RC. */
+fun changelog(): String {
+    val skipped = if ("-" in version.toString()) arrayOf() else arrayOf("--exclude", "*-*")
+    val start = if (releaseTag == null) "HEAD" else "HEAD^"
+    val previous = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", *skipped, start)
+    if (previous.isEmpty()) return "The first version. [What Pulseline can do](https://github.com/tinyoverflow/minecraft-mod-pulseline#readme)"
+    val range = "$previous..HEAD"
+    // Nobody has seen what was taken back before the release.
+    val reverted = Regex("""This reverts commit (\w{40})""").findAll(git("log", "--format=%b", range)).map { it.groupValues[1] }.toSet()
+    val commits = git("log", "--reverse", "--no-merges", "--format=%H %s", range).lines()
+        .filter { it.substringBefore(' ') !in reverted }.map { it.substringAfter(' ') }
+
+    val pattern = Regex("""(\w+)(?:\([^)]*\))?(!)?: (.+)""")
+    val repository = "https://github.com/tinyoverflow/minecraft-mod-pulseline"
+    val sections = listOf("feat" to "Added", "fix" to "Fixed", "perf" to "Improved").mapNotNull { (type, title) ->
+        commits.mapNotNull { pattern.matchEntire(it)?.destructured }
+            .filter { (found) -> found == type }
+            .map { (_, breaking, text) ->
+                val linked = text.replaceFirstChar(Char::uppercase).replace(Regex("""\(#(\d+)\)"""), "([#$1]($repository/pull/$1))")
+                "- " + (if (breaking.isEmpty()) "" else "**Breaking:** ") + linked
+            }
+            .takeIf { it.isNotEmpty() }?.joinToString("\n", "### $title\n\n")
+    }
+    val link = if (releaseTag == null) emptyList() else listOf("[All changes]($repository/compare/$previous...$releaseTag)")
+    return (sections.ifEmpty { listOf("No changes to the mod itself.") } + link).joinToString("\n\n")
+}
+
+tasks.register("changelog") {
+    group = "publishing"
+    description = "Writes the changes since the last tag to build/changelog.md."
+    val text = provider { changelog() }
+    val target = layout.buildDirectory.file("changelog.md")
+    inputs.property("text", text)
+    outputs.file(target)
+    outputs.upToDateWhen { false }
+    doLast {
+        target.get().asFile.writeText(text.get() + "\n")
+        println(text.get())
+    }
+}
