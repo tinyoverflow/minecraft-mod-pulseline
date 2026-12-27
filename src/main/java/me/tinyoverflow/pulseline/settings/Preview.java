@@ -1,5 +1,6 @@
 package me.tinyoverflow.pulseline.settings;
 
+import java.util.List;
 import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Animations;
 import me.tinyoverflow.bookbinder.api.Area;
@@ -20,17 +21,22 @@ import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 
 /** A mob on the note that is hit again and again, drawn exactly like in the world. */
 final class Preview extends BookWidget {
-    private static final int HEIGHT = 92;
+    private static final int HEIGHT = 100;
+
+    /** Seconds after each hit. In the long ones the white part runs away, in the short ones it grows further. */
+    private static final double[] PAUSES = {.8, 2.4, 1.2, .5, 2.6};
 
     /** What the player should see most of. */
     enum Focus { FIGHT, DEATH }
 
     private final Supplier<Look> look;
-    private final EntityType<?> type;
+    /** One after the other, the next one comes when one has died. */
+    private final List<EntityType<?>> types;
     private final Focus focus;
+    private int current;
     /** Full life of this kind of mob. */
-    private final double life;
-    private final EntityView mob;
+    private double life;
+    private EntityView mob;
     private Look last;
     private HealthBar bar;
     private HitEffects effects;
@@ -41,17 +47,16 @@ final class Preview extends BookWidget {
     private long lastFrame = System.nanoTime();
 
     Preview(EntityType<?> type, Focus focus, Supplier<Look> look) {
+        this(List.of(type), focus, look);
+    }
+
+    Preview(List<EntityType<?>> types, Focus focus, Supplier<Look> look) {
         super(new Area(0, 0, 120, HEIGHT));
         this.look = look;
-        this.type = type;
+        this.types = types;
         this.focus = focus;
-        life = lifeOf(type);
-        mob = new EntityView(new Area(0, 0, Scene.MOB_WIDTH, Scene.MOB_HEIGHT), () -> BookEntity.of(type)).setPose(state -> {
-            state.hasRedOverlay = hurt < .4 || bar.isDead();
-            state.deathTime = bar.isDead() ? (float) Math.min(20, dead * 20) : 0;
-        });
         setWidth(Length.FILL);
-        spawn();
+        show(0);
     }
 
     @SuppressWarnings("unchecked")
@@ -59,7 +64,19 @@ final class Preview extends BookWidget {
         return DefaultAttributes.hasSupplier(type) ? DefaultAttributes.getSupplier((EntityType<? extends LivingEntity>) type).getValue(Attributes.MAX_HEALTH) : 20;
     }
 
+    private void show(int index) {
+        current = index;
+        EntityType<?> type = types.get(index);
+        life = lifeOf(type);
+        mob = new EntityView(new Area(0, 0, Scene.MOB_WIDTH, Scene.MOB_HEIGHT), () -> BookEntity.of(type)).setPose(state -> {
+            state.hasRedOverlay = hurt < .4 || bar.isDead();
+            state.deathTime = bar.isDead() ? (float) Math.min(20, dead * 20) : 0;
+        });
+        spawn();
+    }
+
     private void spawn() {
+        EntityType<?> type = types.get(current);
         last = look.get();
         bar = new HealthBar(last, type.getDescription().getString(), Mobs.originOf(type), life, life);
         effects = new HitEffects();
@@ -75,12 +92,14 @@ final class Preview extends BookWidget {
         hits++;
         boolean critical = hits % 3 == 0;
         double damage = Math.max(1, Math.round((critical ? 6 : 2 + hits % 2) * life / 20));
-        boolean last = hits >= (focus == Focus.DEATH ? 2 : 6) || bar.life() <= damage;
+        // Nobody wants to wait long for the next kind.
+        int most = focus == Focus.DEATH ? 2 : types.size() > 1 ? 3 : 6;
+        boolean last = hits >= most || bar.life() <= damage;
         double before = bar.life();
         bar.hit(last ? 0 : before - damage, critical);
         effects.add(before - bar.life(), critical, bar.look().effect(), bar.look().style().painter.isBeside());
         hurt = 0;
-        next = focus == Focus.DEATH ? .6 : 1.1;
+        next = focus == Focus.DEATH ? .6 : PAUSES[(hits - 1) % PAUSES.length];
     }
 
     private void step(double seconds) {
@@ -98,7 +117,7 @@ final class Preview extends BookWidget {
         hurt += seconds;
         if (bar.isDead()) {
             dead += seconds;
-            if (bar.isFinished() && dead > 1.2) spawn();
+            if (bar.isFinished() && dead > 1.2) show((current + 1) % types.size());
         } else if ((next -= seconds) <= 0) {
             hit();
         }

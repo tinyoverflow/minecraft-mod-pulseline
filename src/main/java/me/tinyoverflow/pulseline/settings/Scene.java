@@ -21,19 +21,23 @@ record Scene(double zoom, double mobX, double barX, double barY, double barScale
     private static final int SIDE = 26;
     /** Room at the left and right for what flies away. */
     private static final int MARGIN = 12;
+    /** Always free at the top. */
+    private static final int TOP = 4;
+    /** While a bar pops up it is larger than normal for a moment. */
+    private static final double POP = 1.1;
 
     static Scene of(Look look, double width, double height) {
         var painter = look.style().painter;
         double size = look.size();
         double gap = look.gap() * BLOCK;
-        // The book has its text inside.
-        double above = (painter.getTop() + (look.style() != Style.BOOK && (look.name() || look.value()) ? 11 : 0)) * size;
+        // The book has its text inside. The others keep the room without a text too, for what flies up there.
+        double above = (painter.getTop() + (look.style() == Style.BOOK ? 0 : 11)) * size * POP;
         boolean beside = painter.isBeside();
         double left = beside ? SIDE + gap + painter.getHalfWidth() * size : (painter.getHalfWidth() + MARGIN) * size;
         double right = beside ? SIDE : left;
         // From the origin of the bar to the feet of the mob.
         double below = beside ? MOB_HEIGHT - 14 : MOB_HEIGHT + gap + 11 * size;
-        double zoom = Math.min(1, Math.min(width / (left + right), height / (above + below)));
+        double zoom = Math.min(1, Math.min(width / (left + right), (height - TOP) / (above + below)));
         double mobX = (width + (left - right) * zoom) / 2;
         return new Scene(zoom, mobX, beside ? mobX - (SIDE + gap) * zoom : mobX, height - below * zoom, size * zoom);
     }

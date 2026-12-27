@@ -65,7 +65,7 @@ public final class PulselineSettings implements BookbinderMod {
             .add(
                 preview(choice("mode", Config.MODE), EntityTypes.ZOMBIE, Preview.Focus.FIGHT, (look, mode) -> (mode == Config.Mode.UNIFORM ? Config.ALL : Config.CLASSES.get(MobClass.HOSTILE)).look()),
                 preview(toggle("big_bosses", Config.BIG_BOSSES), EntityTypes.WITHER, Preview.Focus.FIGHT, (look, big) -> big ? look.withStyle(Style.BOSS) : look).setVisible(PulselineSettings::uniform),
-                preview(toggle("origin", Config.ORIGIN), EntityTypes.BLAZE, Preview.Focus.FIGHT, (look, origin) -> look),
+                toggle("origin", Config.ORIGIN).setPreview(shown -> new Preview(List.of(EntityTypes.ZOMBIE, EntityTypes.BLAZE, EntityTypes.ENDERMAN), Preview.Focus.FIGHT, PulselineSettings::common)),
                 preview(slider("size", 50, 200, 10, it -> Component.literal(it + " %"), Config.SIZE), EntityTypes.ZOMBIE, Preview.Focus.FIGHT, (look, size) -> look),
                 preview(slider("gap", 0, 20, 1, it -> text("blocks", number("%.2f", it / 20.0)), Config.GAP), EntityTypes.ZOMBIE, Preview.Focus.FIGHT, (look, gap) -> look));
         group(chapter, "all", Config.ALL, EntityTypes.ZOMBIE, PulselineSettings::uniform);

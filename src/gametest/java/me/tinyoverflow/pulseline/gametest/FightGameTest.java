@@ -237,6 +237,15 @@ public class FightGameTest implements FabricClientGameTest {
             Config.GAP.set(4);
         });
         pause(900);
+        // A mob from each world, one after the other.
+        click(60, 59);
+        hover(290, 60);
+        for (int i = 0; i < 9; i++) {
+            pause(1500);
+            context.takeScreenshot("origin-" + i);
+        }
+        click(60, 150);
+        pause(900);
         // The style at the page of the bosses, and its list.
         click(290, 60);
         pause(500);
