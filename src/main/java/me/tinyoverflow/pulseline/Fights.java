@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.LongSupplier;
 import me.tinyoverflow.bookbinder.api.Animations;
 import me.tinyoverflow.pulseline.bar.HealthBar;
 import me.tinyoverflow.pulseline.bar.HitEffects;
@@ -27,6 +28,8 @@ import net.minecraft.world.phys.Vec3;
 /** All mobs the player attacked, with their bars. */
 public final class Fights {
     public static final Fights INSTANCE = new Fights();
+    /** Nanoseconds, replaced when pictures are taken. */
+    public static LongSupplier clock = System::nanoTime;
     /** Size of a pixel of the bar in blocks, like in the names above mobs. */
     private static final double PIXEL = .025;
     /** The bars do not get bigger than this when a mob is close, and not smaller far away. */
@@ -98,7 +101,7 @@ public final class Fights {
 
     public void tick(Minecraft client) {
         // Without the interface no time passes, for example after F1.
-        if (client.level != level || !client.isPaused() && System.nanoTime() - lastFrame > 2_000_000_000L) fights.clear();
+        if (client.level != level || !client.isPaused() && clock.getAsLong() - lastFrame > 2_000_000_000L) fights.clear();
         level = client.level;
         if (level == null || client.isPaused()) return;
         Vec3 camera = client.gameRenderer.mainCamera().position();
@@ -136,7 +139,7 @@ public final class Fights {
 
     public void draw(GuiGraphicsExtractor graphics, DeltaTracker time) {
         Minecraft client = Minecraft.getInstance();
-        long now = System.nanoTime();
+        long now = clock.getAsLong();
         double seconds = client.isPaused() ? 0 : Math.min((now - lastFrame) / 1e9, .25);
         lastFrame = now;
         if (fights.isEmpty() || client.level != level || level == null) return;
