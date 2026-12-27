@@ -1,0 +1,7 @@
+[
+  { "file": "fight.jpg", "featured": true, "title": "Every hit counts", "description": "A health bar above every mob you attack, and the damage pops out as a number. Critical hits are golden." },
+  { "file": "styles.jpg", "title": "Nine styles", "description": "Book, role-playing, plain, scroll, hearts, potion, candle, bookmark and the big bar for bosses." },
+  { "file": "deaths.jpg", "title": "An end with style", "description": "When the mob dies, its bar breaks, burns or turns to dust." },
+  { "file": "settings-general.png", "title": "Live preview", "description": "Next to every setting a real mob takes hits, so you see what you get." },
+  { "file": "settings-hostile.png", "title": "A bar for each class", "description": "Passive, neutral and hostile mobs and bosses can each have their own style." }
+]
