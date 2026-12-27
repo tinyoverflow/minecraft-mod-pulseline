@@ -2,9 +2,6 @@
 
 **How much life does it have left?** Pulseline shows a health bar above every mob you attack, and the damage of every hit pops out as a number.
 
-> [!NOTE]
-> Pulseline is not released yet.
-
 ![A fight with a zombie, a skeleton and a cow, each with its own health bar](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-pulseline/main/gallery/fight.jpg)
 
 It runs entirely on your client. The server needs nothing installed, so it works in singleplayer, on vanilla servers and on large networks alike.
