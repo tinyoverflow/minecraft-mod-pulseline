@@ -9,6 +9,7 @@ import me.tinyoverflow.bookbinder.api.widget.BookEntity;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.EntityView;
 import me.tinyoverflow.bookbinder.api.widget.Length;
+import me.tinyoverflow.pulseline.Fights;
 import me.tinyoverflow.pulseline.GuiCanvas;
 import me.tinyoverflow.pulseline.Mobs;
 import me.tinyoverflow.pulseline.bar.HealthBar;
@@ -44,7 +45,7 @@ final class Preview extends BookWidget {
     private double next;
     private double hurt = 9;
     private double dead;
-    private long lastFrame = System.nanoTime();
+    private long lastFrame = Fights.clock.getAsLong();
 
     Preview(EntityType<?> type, Focus focus, Supplier<Look> look) {
         this(List.of(type), focus, look);
@@ -125,7 +126,7 @@ final class Preview extends BookWidget {
 
     @Override
     public void draw(Pen pen, float delta) {
-        long now = System.nanoTime();
+        long now = Fights.clock.getAsLong();
         step(Math.min((now - lastFrame) / 1e9, .1));
         lastFrame = now;
         Area area = getArea();
