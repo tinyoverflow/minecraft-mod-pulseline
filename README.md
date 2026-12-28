@@ -1,8 +1,8 @@
-[![Pulseline: watch the tutorial on YouTube](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-pulseline/main/gallery/video.jpg)](https://youtu.be/oP3vOGrSfck)
+<img src="https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-pulseline/main/gallery/title.png" alt="Pulseline" width="100%">
 
 **How much life does it have left?** Pulseline shows a health bar above every mob you attack, and the damage of every hit pops out as a number.
 
-![A fight with a zombie, a skeleton and a cow, each with its own health bar](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-pulseline/main/gallery/fight.jpg)
+[![Pulseline: watch the tutorial on YouTube](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-pulseline/main/gallery/video.jpg)](https://youtu.be/oP3vOGrSfck)
 
 It runs entirely on your client. The server needs nothing installed, so it works in singleplayer, on vanilla servers and on large networks alike.
 
