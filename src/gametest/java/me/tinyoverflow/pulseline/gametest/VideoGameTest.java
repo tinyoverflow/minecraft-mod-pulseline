@@ -9,7 +9,9 @@ import me.tinyoverflow.bookbinder.api.BookbinderScreen;
 import me.tinyoverflow.bookbinder.api.settings.BookbinderSettings;
 import me.tinyoverflow.bookbinder.api.widget.BookOverlay;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
+import me.tinyoverflow.bookbinder.api.widget.EntryView;
 import me.tinyoverflow.bookbinder.api.widget.SettingRow;
+import me.tinyoverflow.bookbinder.api.widget.SliderRow;
 import me.tinyoverflow.pulseline.Fights;
 import me.tinyoverflow.pulseline.MobClass;
 import me.tinyoverflow.pulseline.bar.Look;
@@ -59,7 +61,7 @@ public final class VideoGameTest implements FabricClientGameTest {
             Stage.clear(context, game, FLOOR);
             Shaders.use(context);
             run("gamemode survival @a");
-            run("item replace entity @p weapon.mainhand with " + weapon("stone_axe", 4));
+            run("item replace entity @p weapon.mainhand with " + weapon("stone_axe", 1));
             // Otherwise the first zombie would be one
             run("advancement grant @a everything");
             context.waitTicks(20);
@@ -71,7 +73,7 @@ public final class VideoGameTest implements FabricClientGameTest {
                 return;
             }
             view(2.5, 5, 172, -4);
-            summon("zombie", -1.5, 0, -12, CALM + ",attributes:[{id:\"armor\",base:0},{id:\"attack_damage\",base:0},{id:\"movement_speed\",base:0.15}]");
+            summon("zombie", -1.5, 0, -12, CALM + ",attributes:[{id:\"armor\",base:0},{id:\"attack_damage\",base:0},{id:\"movement_speed\",base:0.3},{id:\"knockback_resistance\",base:0.35}]");
             context.waitTicks(200);
             film.start(Path.of(file));
             try {
@@ -93,10 +95,10 @@ public final class VideoGameTest implements FabricClientGameTest {
 
     private void run(String command) { game.getServer().runCommand(command); }
 
-    /** As strong and as fast as a sword, but without its big white sweep in front of the bars. */
+    /** Faster than a sword, and without its big white sweep in front of the bars. */
     private static String weapon(String item, int damage) {
         String modifier = "{type:\"%s\",id:\"base_%s\",amount:%s,operation:\"add_value\",slot:\"mainhand\"}";
-        return item + "[attribute_modifiers=[" + modifier.formatted("attack_damage", "attack_damage", damage) + "," + modifier.formatted("attack_speed", "attack_speed", -2.4) + "]]";
+        return item + "[attribute_modifiers=[" + modifier.formatted("attack_damage", "attack_damage", damage) + "," + modifier.formatted("attack_speed", "attack_speed", -1) + "]]";
     }
 
     private void view(double x, double z, int yaw, int pitch) {
@@ -127,7 +129,7 @@ public final class VideoGameTest implements FabricClientGameTest {
 
     /** Waits until the mob is close enough and the sword is ready again. */
     private void ready(String type) {
-        film.until(client -> client.hitResult instanceof EntityHitResult hit && hit.getEntity() == mob(client, type) && client.player.getAttackStrengthScale(0) >= 1 && mob(client, type).hurtTime == 0, 300);
+        film.until(client -> client.hitResult instanceof EntityHitResult hit && hit.getEntity() == mob(client, type) && client.player.getAttackStrengthScale(-1) >= 1 && mob(client, type).hurtTime == 0, 300);
     }
 
     private void strike(String type, boolean critical) {
@@ -144,6 +146,12 @@ public final class VideoGameTest implements FabricClientGameTest {
         System.out.println("HIT " + type + " " + before + " -> " + context.<Float, RuntimeException>computeOnClient(client -> mob(client, type) instanceof LivingEntity mob ? mob.getHealth() : 0f));
     }
 
+    /** Until it is dead. Now and then a hit does nothing. */
+    private void finish(String type) {
+        for (int hit = 0; hit < 6 && context.computeOnClient(client -> mob(client, type) != null); hit++) strike(type, false);
+        context.runOnClient(client -> { if (mob(client, type) != null) throw new AssertionError(type + " is alive"); });
+    }
+
     private void zombie() {
         film.look(new Vec3(-1, FLOOR + 2, -10), 5);
         film.walk(2, 3.2, .012);
@@ -156,26 +164,21 @@ public final class VideoGameTest implements FabricClientGameTest {
         film.cue(1);
         film.look(at("zombie", 1.4), 2);
         film.walk(1, -1, .05);
-        film.cue(2.2);
+        film.cue(5);
         run("data merge entity @e[type=zombie,limit=1] {NoAI:0b,Silent:0b}");
         film.pause(.2);
         film.voice("bar");
-        film.cue(1.9);
         strike("zombie", false);
         film.say(null, "Every mob you attack shows its health");
-        // A step back, so there is space for its bar
-        film.walk(1.2, .4, .05);
-        film.pause(0);
+        // Always backing off a little, so there is space for its bar
+        film.walk(1.6, 5, .045);
+        for (int hit = 0; hit < 3; hit++) strike("zombie", false);
         film.voice("number");
-        strike("zombie", false);
-        film.walk(1.6, 1.8, .05);
-        film.pause(0);
-        strike("zombie", true);
+        for (int hit = 0; hit < 3; hit++) strike("zombie", false);
         film.voice("crit");
-        film.walk(1.8, 3, .05);
         film.say(null, "Gold numbers are critical hits");
-        film.pause(0);
-        strike("zombie", false);
+        strike("zombie", true);
+        finish("zombie");
         film.hold(.2);
         film.voice("dead");
         film.pause(.6);
@@ -184,8 +187,9 @@ public final class VideoGameTest implements FabricClientGameTest {
     private void kinds() {
         film.cut(() -> {
             run("kill @e[type=!player]");
+            run("item replace entity @p weapon.mainhand with " + weapon("stone_axe", 2));
             view(4, 2.5, 165, 2);
-            summon("cow", 2.8, 0, -3, "PersistenceRequired:1b,Rotation:[60f,0f],attributes:[{id:\"movement_speed\",base:0.0}]");
+            summon("cow", 2.8, 0, -3, "PersistenceRequired:1b,Rotation:[60f,0f],attributes:[{id:\"movement_speed\",base:0.0},{id:\"knockback_resistance\",base:1}]");
             summon("enderman", -1, 0, -7, CALM + ",Rotation:[-20f,0f]");
             summon("blaze", -5, .4, -4.5, CALM + ",Rotation:[-50f,0f]");
             context.waitTicks(20);
@@ -196,33 +200,39 @@ public final class VideoGameTest implements FabricClientGameTest {
         film.fadeIn();
         film.voice("cow");
         strike("cow", false);
-        // It may run now
-        run("attribute @e[type=cow,limit=1] movement_speed base set 0.17");
+        strike("cow", false);
         film.pause(.3);
         film.look(at("enderman", 2.3), 1.4);
+        // Around the cow
+        film.walk(-.2, -2, .1);
+        film.arrive();
         film.walk(-.5, -4.6, .1);
         film.voice("ender");
         // Otherwise it comes back and stands in front of the others
         run("tp @e[type=cow] 9 " + FLOOR + " 6");
         strike("enderman", false);
-        film.pause(.2);
         strike("enderman", true);
-        film.hold(.6);
+        strike("enderman", false);
+        film.pause(0);
+        strike("enderman", true);
+        film.hold(.3);
         film.look(at("blaze", 1.2), 1.3);
         film.walk(-3.2, -2.8, .1);
         film.voice("blaze");
         strike("blaze", false);
-        film.cue(2.6);
         strike("blaze", true);
-        film.pause(.6);
+        strike("blaze", false);
+        strike("blaze", true);
+        film.pause(.3);
     }
 
     private void settings() {
         film.cut(() -> {
             run("kill @e[type=!player]");
             view(1, 1, 176, 0);
-            summon("zombie", -1, 0, -9, CALM + ",attributes:[{id:\"armor\",base:0},{id:\"attack_damage\",base:0},{id:\"movement_speed\",base:0.17}]");
+            summon("zombie", -1, 0, -6.5, CALM + ",attributes:[{id:\"armor\",base:0},{id:\"attack_damage\",base:0},{id:\"movement_speed\",base:0.3},{id:\"knockback_resistance\",base:0.35}]");
             context.waitTicks(20);
+            context.runOnClient(client -> Config.SIZE.set(100));
             context.setScreen(() -> BookbinderSettings.createScreen(null, "pulseline"));
             context.waitTicks(20);
         });
@@ -252,7 +262,32 @@ public final class VideoGameTest implements FabricClientGameTest {
         film.hold(.3);
         film.click();
         film.pause(1.6);
+        point(60, 131);
+        scroll(-1);
+        category(5);
+        film.voice("move");
+        film.cue(.4);
+        var effect = open(0);
+        for (var it : List.of(Look.Effect.HOP, Look.Effect.RISE, Look.Effect.SLAM)) {
+            pointEntry(effect, it.ordinal(), 4);
+            film.hold(1.1);
+        }
+        film.click();
+        film.pause(1.2);
+        film.voice("size");
+        point(60, 110);
+        scroll(1);
+        category(0);
+        Area size = context.computeOnClient(client -> tree(((BookbinderScreen) client.gui.screen()).getTab().right().widgets()).stream().filter(it -> it instanceof SliderRow).toList().getFirst().getArea());
+        slide(size, 100);
+        context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        slide(size, 200);
+        film.hold(.6);
+        slide(size, 150);
+        context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        film.pause(1.2);
         context.runOnClient(client -> {
+            if (Config.EFFECT.get() != Look.Effect.SLAM || Config.SIZE.get() != 150) throw new AssertionError(Config.EFFECT.get() + " " + Config.SIZE.get());
             var group = Config.CLASSES.get(MobClass.HOSTILE);
             if (group.style.get() != Style.CANDLE || group.death.get() != Look.Death.BURN) throw new AssertionError(group.style.get() + " " + group.death.get());
         });
@@ -264,12 +299,14 @@ public final class VideoGameTest implements FabricClientGameTest {
         film.voice("again");
         film.look(at("zombie", 1.5), 1.4);
         run("data merge entity @e[type=zombie,limit=1] {NoAI:0b,Silent:0b}");
-        film.walk(.6, -1.6, .06);
+        film.walk(.6, -1, .06);
         strike("zombie", false);
-        film.walk(1, 0, .05);
+        film.walk(.9, 1.8, .035);
         strike("zombie", true);
-        film.walk(1.2, 1, .05);
+        strike("zombie", false);
+        strike("zombie", false);
         strike("zombie", true);
+        finish("zombie");
         film.hold(.5);
         film.voice("melt");
         film.pause(.9);
@@ -279,8 +316,8 @@ public final class VideoGameTest implements FabricClientGameTest {
         film.cut(() -> {
             run("kill @e[type=!player]");
             run("time set 11900");
-            run("item replace entity @p weapon.mainhand with " + weapon("netherite_axe", 10));
-            run("attribute @p attack_damage base set 5");
+            run("item replace entity @p weapon.mainhand with " + weapon("netherite_axe", 7));
+            run("attribute @p attack_damage base set 3");
             run("attribute @p entity_interaction_range base set 4.6");
             view(2.5, 3.5, 155, -8);
             summon("wither", -1, .3, -6.5, CALM + ",Health:96f,Rotation:[-20f,0f],attributes:[{id:\"armor\",base:0}]");
@@ -291,15 +328,13 @@ public final class VideoGameTest implements FabricClientGameTest {
         film.fadeIn(1.3);
         film.say(null, "Bosses get the big one");
         film.voice("boss");
-        film.cue(2.4);
-        film.walk(.1, -2.4, .085);
-        strike("wither", false);
-        film.pause(0);
-        strike("wither", true);
-        strike("wither", false);
-        strike("wither", true);
-        film.hold(.2);
-        strike("wither", true);
+        film.cue(1);
+        film.walk(.1, -2.4, .11);
+        for (int hit = 0; hit < 7; hit++) {
+            strike("wither", hit % 2 == 1);
+            if (hit == 3) film.walk(-.7, -2.5, .05);
+        }
+        finish("wither");
         film.hold(.5);
         film.voice("win");
         film.pause(1);
@@ -342,6 +377,30 @@ public final class VideoGameTest implements FabricClientGameTest {
             all.accept(it);
             tree(it.getChildren()).forEach(all);
         }).toList();
+    }
+
+    /** Opens a category on the left page. Only those that are shown count. */
+    private void category(int index) {
+        Area area = context.computeOnClient(client -> tree(((BookbinderScreen) client.gui.screen()).getTab().left().widgets()).stream()
+            .<EntryView<?>>mapMulti((it, all) -> { if (it instanceof EntryView<?> view) all.accept(view); }).map(it -> entry(it, index)).findFirst().orElseThrow());
+        point(area.x() + 34, area.getCenterY());
+        film.click();
+        film.hold(.3);
+    }
+
+    private void scroll(int direction) {
+        for (int step = 0; step < 4; step++) {
+            context.getInput().scroll(direction);
+            film.hold(.08);
+        }
+        film.hold(.2);
+    }
+
+    private static <T> Area entry(EntryView<T> view, int index) { return view.getEntryArea(view.getEntries().get(index)); }
+
+    /** Moves the mouse to a value of the slider for the size. */
+    private void slide(Area area, int percent) {
+        point(area.x() + 9.5 + (area.w() - 19) * (percent - 50) / 150.0, area.y() + 20);
     }
 
     /** Opens the choices of a row on the right page. */
