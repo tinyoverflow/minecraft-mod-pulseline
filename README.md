@@ -1,4 +1,4 @@
-<img src="https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-pulseline/main/gallery/title.png" alt="Pulseline" width="100%">
+[![Pulseline: watch the tutorial on YouTube](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-pulseline/main/gallery/video.jpg)](https://youtu.be/oP3vOGrSfck)
 
 **How much life does it have left?** Pulseline shows a health bar above every mob you attack, and the damage of every hit pops out as a number.
 
