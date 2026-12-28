@@ -6,6 +6,7 @@ import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntFunction;
 import me.tinyoverflow.bookbinder.api.BookbinderMod;
+import me.tinyoverflow.bookbinder.api.UpdateSource;
 import me.tinyoverflow.bookbinder.api.settings.Setting;
 import me.tinyoverflow.bookbinder.api.settings.SettingValue;
 import me.tinyoverflow.bookbinder.api.settings.SettingsCategory;
@@ -55,6 +56,11 @@ public final class PulselineSettings implements BookbinderMod {
     /** @param change puts the shown value into the look */
     private static <T> Setting<T> preview(Setting<T> setting, EntityType<?> mob, Preview.Focus focus, BiFunction<Look, T, Look> change) {
         return setting.setPreview(shown -> new Preview(mob, focus, () -> change.apply(common(), shown.get())));
+    }
+
+    @Override
+    public UpdateSource getUpdates() {
+        return UpdateSource.github("tinyoverflow/minecraft-mod-pulseline").withModrinth("DRFFFbT8");
     }
 
     @Override
