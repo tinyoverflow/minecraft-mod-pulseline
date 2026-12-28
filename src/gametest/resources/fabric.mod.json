@@ -5,7 +5,8 @@
   "name": "Pulseline GameTest",
   "environment": "client",
   "entrypoints": {
-    "fabric-client-gametest": ["me.tinyoverflow.pulseline.gametest.FightGameTest", "me.tinyoverflow.pulseline.gametest.GalleryGameTest"]
+    "fabric-client-gametest": ["me.tinyoverflow.pulseline.gametest.FightGameTest", "me.tinyoverflow.pulseline.gametest.GalleryGameTest", "me.tinyoverflow.pulseline.gametest.VideoGameTest"]
   },
+  "mixins": ["pulseline-gametest.mixins.json"],
   "depends": { "pulseline": "*" }
 }
